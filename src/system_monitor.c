@@ -3,6 +3,14 @@
 #include <string.h>
 #include <sys/statvfs.h>
 
+#define COLOR_RED "\033[1;31m"
+#define COLOR_YELLOW "\033[1;33m"
+#define COLOR_GREEN "\033[1;32m"
+#define COLOR_RESET "\033[0m"
+
+#define WARNING_THRESHOLD 60
+#define CRITICAL_THRESHOLD 80
+
 void display_uptime() {
    FILE *file = fopen("/proc/uptime", "r");
 
@@ -53,9 +61,9 @@ void display_memory_usage() {
 
    long used_memory = total_memory - available_memory;
 
-   double memory_percent = ((double)used_memory / total_memory) * 100;
+   double usage_percent = ((double)used_memory / total_memory) * 100;
 
-   printf("Memory Usage: %.2f%%\n", memory_percent);
+   print_colored_usage("Memory Usage", usage_percent);
 }
 
 void print_disk_usage() {
@@ -72,8 +80,7 @@ void print_disk_usage() {
 
    double usage_percent = ((double)used / total) * 100;
 
-   printf("Disk Usage: %.2f%%\n", usage_percent);
-
+   print_colored_usage("Disk Usage", usage_percent);
 }
 
 void print_cpu_usage() {
@@ -94,7 +101,7 @@ void print_cpu_usage() {
    unsigned long total = user + nice + system + idle;
    double usage_percent = ((double)(total - idle) / total) * 100;
 
-   printf("CPU Usage: %.2f%%\n", usage_percent);
+   print_colored_usage("CPU Usage", usage_percent);
 }
 
 void print_network_usage() {
@@ -139,5 +146,13 @@ void print_network_usage() {
 
    fclose(file);
 }
- 
 
+void print_colored_usage(const char *label, double usage_percent) {
+   if (usage_percent >= CRITICAL_THRESHOLD) {
+      printf(COLOR_RED "%s: %.2f%%\n" COLOR_RESET, label, usage_percent);
+   } else if (usage_percent >= WARNING_THRESHOLD) {
+      printf(COLOR_YELLOW "%s: %.2f%%\n" COLOR_RESET, label, usage_percent);
+   } else {
+      printf(COLOR_GREEN "%s: %.2f%%\n" COLOR_RESET, label, usage_percent);
+   }
+}
