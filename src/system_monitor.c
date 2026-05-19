@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include "../include/system_monitor.h"
 #include <string.h>
+#include <sys/statvfs.h>
 
 void display_message() {
    printf("Linux System Health Monitor\n");
@@ -61,3 +62,44 @@ void display_memory_usage() {
 
    printf("Memory Usage: %.2f%%\n", memory_percent);
 }
+
+void print_disk_usage() {
+   struct statvfs disk;
+
+   if (statvfs("/", &disk) != 0) {
+      perror("statvfs");
+      return;
+   }
+
+   unsigned long total = disk.f_blocks * disk.f_frsize;
+   unsigned long free = disk.f_bfree * disk.f_frsize;
+   unsigned long used = total - free;
+
+   double usage_percent = ((double)used / total) * 100;
+
+   printf("Disk Usage: %.2f%%\n", usage_percent);
+
+}
+
+void print_cpu_usage() {
+   FILE *file = fopen("/proc/stat", "r");
+
+   if (file == NULL) {
+      perror("fopen");
+      return;
+   }
+
+   char cpu[5];
+   unsigned long user, nice, system, idle;
+
+   fscanf(file, "%s %lu %lu %lu %lu", cpu, &user, &nice, &system, &idle);
+
+   fclose(file);
+
+   unsigned long total = user + nice + system + idle;
+   double usage_percent = ((double)(total - idle) / total) * 100;
+
+   printf("CPU Usage: %.2f%%\n", usage_percent);
+}
+
+
