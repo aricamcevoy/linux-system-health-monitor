@@ -3,11 +3,6 @@
 #include <string.h>
 #include <sys/statvfs.h>
 
-void display_message() {
-   printf("Linux System Health Monitor\n");
-
-}
-
 void display_uptime() {
    FILE *file = fopen("/proc/uptime", "r");
 
@@ -102,4 +97,47 @@ void print_cpu_usage() {
    printf("CPU Usage: %.2f%%\n", usage_percent);
 }
 
+void print_network_usage() {
+   FILE *file = fopen("/proc/net/dev", "r");
+
+   if (file == NULL) {
+      perror("fopen");
+      return;
+   }
+
+   char line[256];
+
+   fgets(line, sizeof(line), file);
+   fgets(line, sizeof(line), file);
+
+   while(fgets(line, sizeof(line), file)) {
+      char interface[32];
+      unsigned long rx_bytes;
+      unsigned long tx_bytes;
+
+      char *colon = strchr(line, ':');
+
+      if (colon == NULL) {
+         continue;
+      }
+
+      *colon = '\0';
+
+      sscanf(line, " %31s", interface);
+
+      sscanf(colon + 1,
+            " %lu %*lu %*lu %*lu %*lu %*lu %*lu %*lu %lu",
+            &rx_bytes,
+            &tx_bytes);
+
+      if (strcmp(interface, "lo") != 0) {
+            printf("Network Interface: %s\n", interface);
+            printf("   Received: %lu bytes\n", rx_bytes);
+            printf("   Sent: %lu bytes\n", tx_bytes);
+      }
+   }
+
+   fclose(file);
+}
+ 
 
